@@ -34,11 +34,15 @@ MAX_SAMPLE_ROWS = 5
 SQLGLOT_DIALECTS = {"postgresql": "postgres", "sqlite": "sqlite"}
 
 
+# What a result cell can be after conversion (see _json_value).
+Cell = str | int | float | bool | None
+
+
 class QueryResult(BaseModel):
     """Rows come back as lists in column order, which is compact for a model to read."""
 
     columns: list[str]
-    rows: list[list[Any]]
+    rows: list[list[Cell]]
     row_count: int
     truncated: bool
     limit: int
@@ -53,7 +57,7 @@ class ExplainResult(BaseModel):
     total_cost: float | None
 
 
-def _json_value(value: Any) -> Any:
+def _json_value(value: Any) -> Cell:
     if value is None or isinstance(value, bool | int | str):
         return value
     if isinstance(value, float):
@@ -247,7 +251,7 @@ class DatabaseTools:
             finally:
                 await conn.rollback()
 
-        rows: list[list[Any]] = []
+        rows: list[list[Cell]] = []
         size = 0
         truncated = False
         for raw in raw_rows:

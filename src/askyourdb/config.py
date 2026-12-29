@@ -21,6 +21,15 @@ class Settings(BaseSettings):
     # Allowed tables and columns, PII masking and query limits.
     policy_file: str = "config/policy.toml"
 
+    # MCP over HTTP. If set, clients must send "Authorization: Bearer <token>".
+    mcp_token: str | None = None
+    # Host headers accepted at /mcp, comma separated, e.g. "askyourdb.example.com,10.0.0.5:8000".
+    # Empty means localhost only (protection against DNS rebinding).
+    mcp_allowed_hosts: str = ""
+
+    def allowed_hosts(self) -> list[str]:
+        return [h.strip() for h in self.mcp_allowed_hosts.split(",") if h.strip()]
+
     log_level: str = "INFO"
 
 

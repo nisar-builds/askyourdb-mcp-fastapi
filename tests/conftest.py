@@ -5,6 +5,7 @@ import pytest
 from askyourdb import db
 from askyourdb.config import get_settings
 from askyourdb.seed import SeedData, create_schema, generate, load
+from askyourdb.tools import get_tools
 
 END_DATE = date(2026, 12, 31)
 N_ORDERS = 2_000
@@ -14,6 +15,7 @@ def reset_caches() -> None:
     get_settings.cache_clear()
     db.reader_engine.cache_clear()
     db.app_engine.cache_clear()
+    get_tools.cache_clear()
 
 
 @pytest.fixture(scope="session")
