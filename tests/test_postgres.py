@@ -65,7 +65,7 @@ async def test_reader_has_no_write_privileges_even_in_a_read_write_session(reade
             await conn.execute(text("CREATE TABLE sneaky (x int)"))
 
 
-@pytest.mark.parametrize("table", ["query_log", "alembic_version"])
+@pytest.mark.parametrize("table", ["query_log", "ask_history", "alembic_version"])
 async def test_reader_cannot_see_app_tables(reader, table):
     with pytest.raises(DBAPIError, match="permission denied"):
         await scalar(reader, f"SELECT count(*) FROM {table}")

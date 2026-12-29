@@ -12,6 +12,7 @@ from starlette.routing import Route
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from askyourdb import __version__
+from askyourdb.api import ask, history
 from askyourdb.config import Settings, get_settings
 from askyourdb.db import app_engine, reader_engine
 from askyourdb.mcp_server import server as mcp_server
@@ -67,6 +68,8 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="AskYourDB", version=__version__, lifespan=lifespan)
+app.include_router(ask.router)
+app.include_router(history.router)
 app.router.routes.append(mcp_route(mcp_server, get_settings()))
 
 

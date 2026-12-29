@@ -1,0 +1,43 @@
+# USD per million tokens. Used to log the cost of each question.
+#
+#   input        input tokens not served from cache
+#   cache_write  input tokens written to the prompt cache
+#   cache_read   input tokens read from the prompt cache
+#   output       output tokens, reasoning included
+#
+# Prices change; check the providers' pricing pages and update this file.
+# These are the standard rates for prompts under 100K tokens (Claude Haiku 5.5)
+# or 272K tokens (gpt-6-luna); questions here stay far below that.
+# A model missing from this file still works, its cost is just logged as unknown.
+
+[models."claude-haiku-5-5"]
+input = 0.10
+cache_write = 0.125
+cache_read = 0.01
+output = 0.50
+
+[models."claude-sonnet-5-6"]
+input = 2.00
+cache_write = 2.50
+cache_read = 0.10
+output = 10.00
+
+# Refusal fallback target for Claude Sonnet 5.6 in hard mode.
+[models."claude-sonnet-5-5"]
+input = 2.00
+cache_write = 2.50
+cache_read = 0.10
+output = 10.00
+
+[models."gpt-6-luna"]
+input = 0.10
+cache_write = 0.125
+cache_read = 0.01
+output = 0.50
+
+# No cache write price published; assumed 1.25x input like gpt-6-luna.
+[models."gpt-6.2-sol"]
+input = 2.00
+cache_write = 2.50
+cache_read = 0.10
+output = 10.00

@@ -1,6 +1,6 @@
 from askyourdb.models import RETAIL_TABLES, Base
 
-APP_TABLES = {"query_log"}
+APP_TABLES = {"query_log", "ask_history"}
 
 
 def test_retail_and_app_tables_are_separate():

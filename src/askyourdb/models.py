@@ -1,7 +1,7 @@
 """Database models.
 
 Retail tables hold the fake shop data that users ask questions about.
-App tables (query_log, and later ask_history) belong to the app itself and are
+App tables (query_log and ask_history) belong to the app itself and are
 never granted to the read-only role.
 
 Every table and column has a comment. The comments end up in the schema summary
@@ -10,8 +10,10 @@ the model reads, so keep them short and specific.
 
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     CheckConstraint,
     Date,
@@ -25,6 +27,7 @@ from sqlalchemy import (
     Text,
     func,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 NAMING_CONVENTION = {
@@ -214,10 +217,48 @@ class QueryLog(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), comment="When the query was received."
     )
-    source: Mapped[str] = mapped_column(String(16), comment="Where it came from: mcp or agent.")
+    source: Mapped[str] = mapped_column(String(16), comment="Where it came from: mcp, agent or api.")
     sql_text: Mapped[str] = mapped_column(Text, comment="SQL as submitted.")
     executed_sql: Mapped[str | None] = mapped_column(Text, comment="SQL actually run after safety rewrites.")
     status: Mapped[str] = mapped_column(String(16), comment="ok, blocked, error or timeout.")
     reason: Mapped[str | None] = mapped_column(Text, comment="Why it was blocked or failed.")
     duration_ms: Mapped[int | None] = mapped_column(Integer, comment="Execution time in milliseconds.")
     row_count: Mapped[int | None] = mapped_column(Integer, comment="Rows returned.")
+
+
+# JSONB on Postgres, plain JSON elsewhere (SQLite in tests).
+Json = JSON().with_variant(JSONB(), "postgresql")
+
+
+class AskHistory(Base):
+    __tablename__ = "ask_history"
+    __table_args__ = (
+        Index("ix_ask_history_created_at", "created_at"),
+        CheckConstraint("status IN ('ok', 'blocked', 'no_answer', 'refused', 'error')", name="status_valid"),
+        CheckConstraint("mode IN ('normal', 'hard')", name="mode_valid"),
+        {"comment": "Every question asked through /ask, with the answer, result and cost. Owner role only."},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, comment="History id.")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), comment="When the question was asked."
+    )
+    question: Mapped[str] = mapped_column(Text, comment="The question as typed.")
+    provider: Mapped[str] = mapped_column(String(32), comment="LLM provider: anthropic or openai.")
+    model: Mapped[str] = mapped_column(String(80), comment="Model that gave the final answer.")
+    mode: Mapped[str] = mapped_column(String(16), comment="normal or hard.")
+    status: Mapped[str] = mapped_column(String(16), comment="ok, blocked, no_answer, refused or error.")
+    answer: Mapped[str] = mapped_column(Text, comment="Answer text shown to the user.")
+    sql: Mapped[str | None] = mapped_column(Text, comment="Final SQL that produced the result.")
+    result: Mapped[dict[str, Any]] = mapped_column(
+        Json, comment="Columns, rows, chart, tool calls and any safety block, as returned by /ask."
+    )
+    row_count: Mapped[int] = mapped_column(Integer, default=0, comment="Rows in the final result.")
+    input_tokens: Mapped[int] = mapped_column(Integer, default=0, comment="Uncached input tokens.")
+    cache_write_tokens: Mapped[int] = mapped_column(Integer, default=0, comment="Input tokens written to cache.")
+    cache_read_tokens: Mapped[int] = mapped_column(Integer, default=0, comment="Input tokens read from cache.")
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0, comment="Output tokens, reasoning included.")
+    cost_usd: Mapped[Decimal | None] = mapped_column(
+        Numeric(12, 6), comment="Cost in USD from config/prices.toml; null if the model has no price."
+    )
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0, comment="Total time to answer in milliseconds.")
