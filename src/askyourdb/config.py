@@ -18,6 +18,9 @@ class Settings(BaseSettings):
         default="postgresql+asyncpg://askyourdb_owner:owner@localhost:5432/askyourdb",
     )
 
+    # Allowed tables and columns, PII masking and query limits.
+    policy_file: str = "config/policy.toml"
+
     log_level: str = "INFO"
 
 

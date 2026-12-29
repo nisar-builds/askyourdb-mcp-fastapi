@@ -1,0 +1,27 @@
+# What questions are allowed to read. Change this file to point AskYourDB at
+# a different database: list the tables and columns you want to expose.
+
+# Personal data. These columns come back as pii_mask unless allow_pii is true.
+# Masking also applies in WHERE, GROUP BY and joins, so values can't be
+# guessed by filtering.
+allow_pii = false
+pii_mask = "[masked]"
+pii_columns = ["customers.email", "customers.phone"]
+
+[limits]
+default_limit = 200          # added when a query has no LIMIT
+max_limit = 1000             # larger LIMITs are lowered to this
+statement_timeout_ms = 5000  # Postgres cancels slower queries
+max_result_bytes = 1000000   # rows past this size are dropped and the result marked truncated
+max_sql_length = 10000
+
+# Allowed tables and their columns. "*" means every column of that table.
+# Anything not listed here does not exist as far as the tools are concerned.
+[tables]
+categories = ["*"]
+products = ["*"]
+customers = ["id", "first_name", "last_name", "email", "phone", "city", "country", "segment", "signup_date"]
+orders = ["*"]
+order_items = ["*"]
+payments = ["*"]
+returns = ["*"]
