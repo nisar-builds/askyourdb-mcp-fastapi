@@ -424,3 +424,23 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# Python
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local env and data
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite3
+
+# Frontend
+web/dist/
+web/coverage/

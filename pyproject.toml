@@ -1,0 +1,54 @@
+[project]
+name = "askyourdb"
+version = "0.1.0"
+description = "Ask your business database questions in plain English, safely. FastAPI + MCP server with Claude and OpenAI providers."
+authors = [
+    { name = "CodeWizard-Nisar", email = "m.nisarshinwar29@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "aiosqlite>=0.22.1",
+    "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
+    "faker>=40.83.0",
+    "fastapi>=0.170.1",
+    "pydantic-settings>=2.16.4",
+    "sqlalchemy[asyncio]>=2.1.10",
+    "uvicorn[standard]>=0.58.0",
+]
+
+[project.scripts]
+askyourdb = "askyourdb.main:run"
+askyourdb-seed = "askyourdb.seed:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.8",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["web"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "ASYNC", "SIM", "RUF"]
+# Line length is left to the formatter; __table_args__ dicts are the SQLAlchemy idiom.
+ignore = ["E501", "RUF012"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+markers = [
+    "pg: needs the Postgres container (docker compose up -d db) and a migrated database",
+]
+addopts = "-m 'not pg'"
