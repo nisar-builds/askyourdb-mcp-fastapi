@@ -634,6 +634,11 @@ async def create_schema(engine: AsyncEngine) -> None:
         await conn.run_sync(Base.metadata.create_all)
 
 
+async def order_count(engine: AsyncEngine) -> int:
+    async with engine.connect() as conn:
+        return (await conn.execute(text("SELECT count(*) FROM orders"))).scalar_one()
+
+
 async def load(engine: AsyncEngine, data: SeedData, reset: bool = False, chunk_size: int = 5_000) -> dict[str, int]:
     """Insert the data. Refuses to run on a database that already has orders unless reset=True."""
     tables = Base.metadata.tables
@@ -668,7 +673,9 @@ def main() -> None:
         "--end-date", type=date.fromisoformat, default=None, help="last day of data, YYYY-MM-DD (default today)"
     )
     parser.add_argument("--seed", type=int, default=42, help="random seed (default 42)")
-    parser.add_argument("--reset", action="store_true", help="delete existing retail data first")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--reset", action="store_true", help="delete existing retail data first")
+    group.add_argument("--if-empty", action="store_true", help="do nothing if there are orders already")
     args = parser.parse_args()
 
     from askyourdb.db import app_engine
@@ -676,6 +683,9 @@ def main() -> None:
     async def run() -> None:
         engine = app_engine()
         try:
+            if args.if_empty and (existing := await order_count(engine)):
+                print(f"orders already has {existing:,} rows; leaving the data as it is")
+                return
             data = generate(args.orders, args.end_date, args.seed)
             counts = await load(engine, data, reset=args.reset)
         finally:

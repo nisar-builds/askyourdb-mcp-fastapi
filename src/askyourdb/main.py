@@ -2,9 +2,11 @@ import hmac
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 from sqlalchemy import text
@@ -85,7 +87,20 @@ async def health() -> JSONResponse:
     return JSONResponse({"status": "ok", "database": "ok", "version": __version__})
 
 
+def mount_web(app: FastAPI, dist: Path) -> bool:
+    """Serve the built React app at /. API routes are matched first because they were added earlier."""
+    if not (dist / "index.html").is_file():
+        logger.info("no web build at %s; run `npm run build` in web/ to serve the UI", dist)
+        return False
+    app.mount("/", StaticFiles(directory=dist, html=True), name="web")
+    return True
+
+
+mount_web(app, Path(get_settings().web_dist))
+
+
 def run() -> None:
     import uvicorn
 
-    uvicorn.run("askyourdb.main:app", host="127.0.0.1", port=8000, reload=False)
+    settings = get_settings()
+    uvicorn.run("askyourdb.main:app", host=settings.host, port=settings.port, reload=False)

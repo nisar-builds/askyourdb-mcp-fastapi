@@ -15,5 +15,20 @@ services:
       timeout: 3s
       retries: 20
 
+  # The API, MCP server and web app in one container. For local development
+  # run only the database (`docker compose up -d db`) and `uv run askyourdb`.
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      # Same roles as in .env, but reached through the compose network.
+      APP_DATABASE_URL: postgresql+asyncpg://askyourdb_owner:${POSTGRES_PASSWORD}@db:5432/askyourdb
+      DATABASE_URL: postgresql+asyncpg://askyourdb_reader:${READER_PASSWORD:?set READER_PASSWORD in .env}@db:5432/askyourdb
+    ports:
+      - "${APP_PORT:-8000}:8000"
+
 volumes:
   pgdata:

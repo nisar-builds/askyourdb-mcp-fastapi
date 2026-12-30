@@ -64,3 +64,23 @@ export interface AskResponse {
   blocked: Problem | null
   error: Problem | null
 }
+
+/** One row of GET /history: enough for the sidebar. */
+export interface HistoryItem {
+  id: number
+  created_at: string
+  question: string
+  provider: string
+  model: string
+  mode: Mode
+  status: AskStatus
+  row_count: number
+  cost_usd: number | null
+  duration_ms: number
+}
+
+/** GET /history/{id}: the full saved answer. */
+export interface HistoryEntry extends Omit<AskResponse, 'id'> {
+  id: number
+  created_at: string
+}

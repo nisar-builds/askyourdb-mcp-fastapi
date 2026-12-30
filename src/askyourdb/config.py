@@ -33,6 +33,12 @@ class Settings(BaseSettings):
 
     log_level: str = "INFO"
 
+    # Where `askyourdb` listens. The Docker image sets HOST=0.0.0.0.
+    host: str = "127.0.0.1"
+    port: int = Field(default=8000, ge=1, le=65535)
+    # The built React app (npm run build in web/). Served at / when the folder exists.
+    web_dist: str = "web/dist"
+
     # --- LLM -------------------------------------------------------------------------
     # Which provider /ask uses when the request doesn't say: "anthropic" or "openai".
     llm_provider: Literal["anthropic", "openai"] = "anthropic"

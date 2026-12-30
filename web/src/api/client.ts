@@ -1,4 +1,4 @@
-import type { AskRequest, AskResponse } from './types'
+import type { AskRequest, AskResponse, HistoryEntry, HistoryItem } from './types'
 
 /** A failed API call, with the backend's error code and message when it sent one. */
 export class ApiError extends Error {
@@ -77,4 +77,12 @@ export function ask(body: AskRequest): Promise<AskResponse> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
+}
+
+export function fetchHistory(limit = 50): Promise<HistoryItem[]> {
+  return request<HistoryItem[]>(`/history?limit=${limit}`)
+}
+
+export function fetchHistoryEntry(id: number): Promise<HistoryEntry> {
+  return request<HistoryEntry>(`/history/${id}`)
 }

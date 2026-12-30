@@ -19,5 +19,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // The first chart loads Recharts lazily, which is slow in jsdom when every file runs at once.
+    testTimeout: 15000,
   },
 })

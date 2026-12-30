@@ -5,7 +5,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 from askyourdb.db import make_engine
-from askyourdb.seed import create_schema, generate, load
+from askyourdb.seed import create_schema, generate, load, order_count
 from tests.conftest import END_DATE
 
 
@@ -45,6 +45,17 @@ async def test_load_refuses_to_overwrite_without_reset(tmp_path):
         counts = await load(engine, generate(50, END_DATE, seed=2), reset=True)
         assert counts["orders"] == 50
         assert await count(engine, "orders") == 50
+    finally:
+        await engine.dispose()
+
+
+async def test_order_count(tmp_path):
+    engine = make_engine(f"sqlite+aiosqlite:///{(tmp_path / 'x.db').as_posix()}")
+    try:
+        await create_schema(engine)
+        assert await order_count(engine) == 0
+        await load(engine, generate(100, END_DATE, seed=1))
+        assert await order_count(engine) == 100
     finally:
         await engine.dispose()
 

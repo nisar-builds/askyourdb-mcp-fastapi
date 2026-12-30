@@ -1,8 +1,12 @@
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import type { AskResponse } from '../api/types'
 import { formatDuration, pluralize } from '../lib/format'
+import { CostBadge } from './CostBadge'
 import { ResultTable } from './ResultTable'
 import { SqlBlock } from './SqlBlock'
+
+// Recharts is most of the bundle, so it loads with the first chart.
+const ResultChart = lazy(() => import('./ResultChart').then((m) => ({ default: m.ResultChart })))
 
 const PROVIDER_NAMES: Record<string, string> = { anthropic: 'Claude', openai: 'OpenAI' }
 
@@ -26,12 +30,15 @@ export function AnswerCard({ result }: { result: AskResponse }) {
 
   return (
     <article className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <header>
-        <h2 className="text-lg font-semibold text-slate-900">{result.question}</h2>
-        <p className="mt-0.5 text-xs text-slate-500">
-          {provider} · {result.model}
-          {result.mode === 'hard' && ' · hard mode'} · {formatDuration(result.duration_ms)}
-        </p>
+      <header className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-semibold text-slate-900">{result.question}</h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            {provider} · {result.model}
+            {result.mode === 'hard' && ' · hard mode'} · {formatDuration(result.duration_ms)}
+          </p>
+        </div>
+        <CostBadge costUsd={result.cost_usd} usage={result.usage} />
       </header>
 
       {result.status === 'blocked' && result.blocked && (
@@ -64,7 +71,12 @@ export function AnswerCard({ result }: { result: AskResponse }) {
       {!result.sql && blockedSql && <SqlBlock sql={blockedSql} title="blocked SQL" defaultOpen />}
 
       {result.columns.length > 0 && (
-        <section aria-label="Result rows" className="space-y-2">
+        <section aria-label="Result rows" className="space-y-3">
+          {result.chart.type !== 'table' && (
+            <Suspense fallback={<div className="h-48 animate-pulse rounded-lg bg-slate-100" aria-hidden="true" />}>
+              <ResultChart chart={result.chart} columns={result.columns} rows={result.rows} />
+            </Suspense>
+          )}
           <ResultTable columns={result.columns} rows={result.rows} maskedColumns={result.masked_columns} />
           <p className="text-xs text-slate-500">
             {pluralize(result.row_count, 'row')}
